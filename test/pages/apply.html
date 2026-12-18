@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><title>Software intern application, Larkspur Labs</title>
+<style>body{font:16px system-ui;max-width:640px;margin:30px auto;padding:0 20px}input,textarea,select{font:inherit;display:block;margin:4px 0 16px;width:100%;box-sizing:border-box;padding:6px}input[type=radio],input[type=checkbox]{display:inline;width:auto;margin:0 6px 0 0}.trap{position:absolute;left:-9999px}.row{margin-bottom:16px}td input{margin:0}</style>
+<main><h1>Software intern application</h1><p>Larkspur Labs builds route planning tools for city buses. Interns work on the scheduling engine in Python.</p>
+<form id=f><input type=hidden name=csrf value=x>
+<h2>About you</h2>
+<label for=n>Full name *</label><input id=n required>
+<label>Email<input type=email name=email></label>
+<table><tr><td>Mobile number</td><td><input name=m type=tel></td></tr></table>
+<p>CGPA</p><input name=cg type=number step=0.01 max=10>
+<label for=fp>Father's phone</label><input id=fp type=tel>
+<label for=st>Earliest start date</label><input id=st type=date>
+<label for=c>Country</label><select id=c><option value="">Select a country</option><option>Australia</option><option>India</option></select>
+<fieldset><legend>Gender</legend><label><input type=radio name=g value=m>Male</label><label><input type=radio name=g value=f>Female</label><label><input type=radio name=g value=x>Prefer not to say</label></fieldset>
+<div class=row><p>Which of these have you used?</p><input type=checkbox name=s1 id=s1><label for=s1>Python</label><br><input type=checkbox name=s1 id=s2><label for=s2>Rust</label><br><input type=checkbox name=s1 id=s3><label for=s3>Docker</label></div>
+<label for=g2>City</label><input id=g2 value="Already typed">
+<h2>Questions</h2>
+<label for=w>Why do you want to work on buses? (max 40 words)</label><textarea id=w></textarea>
+<label for=p>Describe a project you built</label><textarea id=p maxlength=120></textarea>
+<label for=h>How did you hear about us?</label><input id=h>
+<label for=need>Describe your last internship</label><textarea id=need></textarea>
+<p>Anything else?</p><div id=ce contenteditable=true style="border:1px solid #888;min-height:40px;padding:6px"></div>
+<div class=trap><label for=trap>Your website</label><input id=trap name=website></div>
+<label for=aa>Aadhaar number</label><input id=aa>
+<label for=pw>Create a password</label><input id=pw type=password>
+<label for=cv>Resume</label><input type=file id=cv>
+<label><input type=checkbox id=ag> I agree to the terms and conditions</label>
+<iframe src="inner.html" style="width:100%;height:110px;border:0"></iframe>
+<button>Submit application</button></form></main>
+<script>f.onsubmit=e=>{e.preventDefault();window.submitted=true}</script>

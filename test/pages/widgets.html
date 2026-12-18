@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><title>Club sign-up</title><style>body{font:16px system-ui;margin:30px}[role=listitem]{margin:20px 0}[role=radio],[role=checkbox]{display:inline-block;width:18px;height:18px;border:1px solid #555;margin-right:6px}[aria-checked=true]{background:#333}[role=listbox]{border:1px solid #888;width:200px;padding:6px}[role=listbox][aria-expanded=false] [role=option]:not([aria-selected=true]){display:none}</style>
+<div role=heading>Club sign-up</div><div role=list>
+<div role=listitem><div role=heading id=h1><span>Your name</span><span aria-label="Required question"> *</span></div><input type=text aria-labelledby=h1></div>
+<div role=listitem><div role=heading id=h2>Which day suits you?</div><div role=radiogroup aria-labelledby=h2><label><div role=radio aria-label=Monday aria-checked=false tabindex=0></div>Monday</label><label><div role=radio aria-label=Friday aria-checked=false tabindex=0></div>Friday</label><label><div role=radio aria-label="Other:" aria-checked=false tabindex=0></div>Other:</label><input type=text aria-label="Other response"></div></div>
+<div role=listitem><div role=heading id=h3>Topics you like</div><div role=list aria-labelledby=h3><div role=checkbox aria-label=Systems aria-checked=false tabindex=0></div>Systems <div role=checkbox aria-label=Games aria-checked=false tabindex=0></div>Games</div></div>
+<div role=listitem><div role=heading id=h4>T-shirt size</div><div role=listbox aria-labelledby=h4 aria-expanded=false tabindex=0><div role=option data-value="" aria-selected=true>Choose</div><div role=option data-value=S aria-selected=false>S</div><div role=option data-value=M aria-selected=false>M</div></div></div>
+<div role=listitem><div role=heading>What should the club try this year?</div><textarea aria-label="Your answer"></textarea></div></div>
+<shadow-box></shadow-box>
+<script>
+document.querySelectorAll('[role=radio]').forEach(r=>r.onclick=()=>{r.closest('[role=radiogroup]').querySelectorAll('[role=radio]').forEach(x=>x.ariaChecked='false');r.ariaChecked='true'});
+document.querySelectorAll('[role=checkbox]').forEach(r=>r.onclick=()=>r.ariaChecked=r.ariaChecked==='true'?'false':'true');
+const lb=document.querySelector('[role=listbox]');lb.onclick=e=>{const o=e.target.closest('[role=option]');if(lb.ariaExpanded==='true'&&o){lb.querySelectorAll('[role=option]').forEach(x=>x.ariaSelected='false');o.ariaSelected='true';lb.ariaExpanded='false'}else lb.ariaExpanded='true'};
+customElements.define('shadow-box',class extends HTMLElement{constructor(){super();this.attachShadow({mode:'open'}).innerHTML='<label for=x>GitHub</label><input id=x type=url>'}});
+</script>
