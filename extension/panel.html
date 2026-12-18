@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>Form Filler</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header>
+    <div id="connection" data-state="checking" role="status">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="connectionText">Looking for Qwen</span>
+      <select id="model" aria-label="Model" hidden></select>
+    </div>
+    <button id="openDetails" class="quiet" aria-expanded="false" aria-controls="details">Settings</button>
+  </header>
+
+  <section id="help" hidden></section>
+  <p id="onlineNote" hidden>Gemini runs on Google's servers. The form and your details go to Google, except your name, email, phone, registration number and links, which are filled in here.</p>
+
+  <section id="details" hidden>
+    <h2>Gemini</h2>
+    <p>To use Gemini as well as Qwen, get a free key from <a id="keyLink" target="_blank" rel="noopener">Google AI Studio</a> and paste it here. It's saved in this browser only.</p>
+    <label class="field">
+      <span>Gemini API key</span>
+      <input id="geminiKey" type="password" autocomplete="off" spellcheck="false">
+    </label>
+    <p id="geminiState" role="status"></p>
+    <h2>My details</h2>
+    <p>Saved in this browser only. Answers about you come from here, so anything missing gets left blank on the form.</p>
+    <div id="detailFields"></div>
+    <label class="field">
+      <span>Everything else about you</span>
+      <textarea id="about" rows="9" placeholder="Paste your resume text here, plus anything forms keep asking: projects, skills, gender, why you like a field, availability."></textarea>
+    </label>
+    <div class="row">
+      <button id="loadFile" class="quiet">Add from a .txt or .md file</button>
+      <input id="file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+      <button id="closeDetails" class="solid small">Done</button>
+    </div>
+    <div class="forget">
+      <button id="forget" class="quiet">Forget earlier answers</button>
+      <p>Every written answer is saved here so Rewrite doesn't repeat one.</p>
+    </div>
+  </section>
+
+  <main id="work">
+    <section id="controls">
+      <div class="temp">
+        <label for="temperature">Temperature</label>
+        <output id="tempWord" for="temperature"></output>
+        <output id="tempNumber" for="temperature"></output>
+        <input id="temperature" type="range" min="0" max="2" step="0.1" list="ticks">
+        <p>Higher makes written answers more unusual. Names, dates and choices stay exact.</p>
+      </div>
+      <label class="toggle"><input id="autofill" type="checkbox"> Put answers on the page as they're written</label>
+      <button id="go" class="solid">Read page and write answers</button>
+      <button id="stop" class="outline" hidden>Stop</button>
+    </section>
+
+    <p id="notice" role="status" hidden></p>
+
+    <section id="results" hidden>
+      <div class="resultsHead">
+        <h1 id="pageTitle"></h1>
+        <p id="summary"></p>
+      </div>
+      <ol id="list"></ol>
+      <div id="leftWrap" hidden>
+        <h2>Left for you</h2>
+        <ul id="left"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer" hidden>
+    <button id="undo" class="outline">Undo all</button>
+    <button id="fillAll" class="solid">Put all on page</button>
+    <p>Check the form, then submit it yourself.</p>
+  </footer>
+
+  <script type="module" src="panel.js"></script>
+</body>
+</html>
