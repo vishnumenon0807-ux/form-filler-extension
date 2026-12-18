@@ -103,7 +103,7 @@ export const stockPhrase = (text) => text.match(STOCK)?.[0] || '';
 
 // ---- writing ----
 
-export function writingRequest({ field, page, profile, temperature, earlier = [], angle = '', avoidPhrase = '' }) {
+export function writingRequest({ field, page, profile, temperature, earlier = [], angle = '', avoidPhrase = '', fast = false }) {
   const { min, max } = wordLimits(`${field.label} ${field.help || ''}`);
   const length = min && max ? `Write between ${min} and ${max} words.`
     : max ? `Write at most ${max} words.`
@@ -118,7 +118,8 @@ export function writingRequest({ field, page, profile, temperature, earlier = []
     'Use plain words and full sentences in the language of the question. No cliches, no bullet points, no em dashes.',
     'Avoid the stock phrases of application forms, such as "passionate about", "make a difference" or "valuable experience". Name particular things.',
     moodFor(temperature)[2],
-  ].join('\n');
+    fast && temperature > 0.35 ? 'Before writing, silently think of several ideas and build on one most people would not choose. Do not list them.' : '',
+  ].filter(Boolean).join('\n');
   const ask = [
     background(profile, page), '', describe(field), length,
     angle ? `Build the answer around this idea: ${angle}\nDrop the idea if it needs a fact that is not in the notes or does not answer the question.` : '',

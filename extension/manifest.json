@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Form Filler for Qwen",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Reads the form on the page you are looking at and writes answers with the Qwen model running on your own computer.",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel", "scripting", "storage", "declarativeNetRequestWithHostAccess"],

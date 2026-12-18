@@ -33,6 +33,7 @@ for (const [k, v] of Object.entries({ name: 'Asha Rao', email: 'asha@example.com
 await panel.fill('#about', 'Gender: Female\nSkills: Python, Docker\nBuilt a bus arrival predictor in Python.');
 await panel.screenshot({ path: shots + '/2-details.png' });
 await panel.click('#closeDetails');
+await panel.uncheck('#fast');
 await panel.evaluate(() => { const t = document.querySelector('#temperature'); t.value = 1.3; t.dispatchEvent(new Event('input')); });
 
 control.delay = 25; await go('apply.html'); await panel.waitForSelector('li[data-state=writing]'); await panel.waitForTimeout(700); await panel.screenshot({ path: shots + '/3-writing.png' }); control.delay = 2; await finished();
@@ -115,12 +116,13 @@ const ev = await site2.evaluate(() => fetch('http://127.0.0.1:11434/api/tags').t
 ok('other websites gain no access to Ollama', ev === 'blocked' || ev === 403, ev); console.log('   website request:', ev, JSON.stringify(log.filter((l) => l.refused)));
 ok('no errors in the panel', errors.length === 0, errors);
 // ---- Gemini ----
-const sentToGoogle = []; let geminiMode = 'ok';
+const sentToGoogle = []; let geminiMode = 'ok'; let inFlight = 0, maxInFlight = 0;
 await ctx.route('https://generativelanguage.googleapis.com/**', async (rt) => {
   const req = rt.request(); const auth = req.headers().authorization;
   if (auth !== 'Bearer good-key') return rt.fulfill({ status: 400, body: JSON.stringify([{ error: { code: 400, message: 'API key not valid. Please pass a valid API key.' } }]) });
   if (req.url().endsWith('/models')) return rt.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: ['models/gemini-2.5-flash', 'models/gemini-3.8-flash', 'models/gemini-embedding-001', 'models/gemini-3-pro-preview'].map((id) => ({ id })) }) });
   const body = JSON.parse(req.postData()); sentToGoogle.push(body);
+  inFlight++; maxInFlight = Math.max(maxInFlight, inFlight); await new Promise((r) => setTimeout(r, 150)); inFlight--;
   if (body.model === 'gemini-3-pro-preview' && ['none', 'minimal'].includes(body.reasoning_effort)) return rt.fulfill({ status: 400, body: JSON.stringify([{ error: { code: 400, message: 'Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.', status: 'INVALID_ARGUMENT' } }]) });
   if (geminiMode === 'daily') return rt.fulfill({ status: 429, body: JSON.stringify({ error: { code: 429, message: 'You exceeded your current quota. Quota exceeded for metric: generate_content_free_tier_requests, limit: 250, quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier' } }) });
   const ask = body.messages.at(-1).content; let out;
@@ -152,6 +154,18 @@ await panel.selectOption('#model', 'gemini:gemini-3-pro-preview'); notice0: { co
   const tried = sentToGoogle.slice(s0).map((b) => b.reasoning_effort);
   ok('a model that refuses minimal thinking gets the next level, once', tried[0] === 'minimal' && tried.slice(1).every((t) => t === 'low') && tried.length > 2 && (await form.evaluate(() => window.state.a)).startsWith('Gemini wrote') && !(await panel.isVisible('#notice')), tried);
   ok('the working level is saved', (await panel.evaluate(() => chrome.storage.local.get('thinking'))).thinking['gemini-3-pro-preview'] === 'low'); }
+// Fast mode
+await panel.check('#fast');
+ok('fast switches to a Flash model', await panel.inputValue('#model') === 'gemini:gemini-3.8-flash');
+maxInFlight = 0; const f0 = sentToGoogle.length; const t0 = Date.now(); await go('apply.html'); await finished(); const fastMs = Date.now() - t0;
+const fastSent = sentToGoogle.slice(f0);
+ok('fast skips the idea step', !fastSent.some((b) => b.response_format?.json_schema.schema.properties.angles));
+ok('fast writes three at once on Gemini', maxInFlight === 3, maxInFlight);
+ok('fast sends a shorter page', fastSent.every((b) => b.messages.at(-1).content.split('<page>')[1].split('</page>')[0].length < 2100));
+ok('seconds are shown', /, \d+\.\d s/.test(await panel.textContent('#list')));
+console.log('   fast form took', fastMs, 'ms with', fastSent.length, 'requests');
+await panel.screenshot({ path: shots + '/11-fast.png' });
+await panel.uncheck('#fast');
 await panel.selectOption('#model', 'ollama:qwen2.5:7b');
 
 await panel.click('#openDetails'); await panel.click('#forget'); await panel.waitForTimeout(200);

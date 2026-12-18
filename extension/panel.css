@@ -134,7 +134,10 @@ main { flex: 1; }
 .temp p { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: var(--faint); }
 
 .toggle { display: flex; gap: 8px; align-items: center; }
-.toggle input { accent-color: var(--ink-solid); width: 16px; height: 16px; margin: 0; }
+.toggle input { accent-color: var(--ink-solid); width: 16px; height: 16px; margin: 0; flex: none; }
+.toggle.fast { align-items: flex-start; }
+.toggle.fast input { margin-top: 3px; }
+.toggle small { display: block; font-size: 12.5px; color: var(--faint); }
 
 #notice { margin: 0 16px 16px; padding-left: 12px; border-left: 3px solid var(--red); }
 

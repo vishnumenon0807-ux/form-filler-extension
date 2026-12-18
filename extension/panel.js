@@ -17,7 +17,7 @@ const BATCH = 6;
 const PLAIN = 0.35; // at or below this, answers are meant to be ordinary
 const TRIES = 4; // how many times Rewrite looks for something new
 let profile = {};
-let settings = { temperature: 0.8, autofill: true, model: '', geminiKey: '' };
+let settings = { temperature: 0.8, autofill: true, fast: true, model: '', geminiKey: '' };
 let history = {};    // question -> every answer it has had
 let local = { state: 'checking', models: [] };   // Ollama
 let online = { state: 'none', models: [] };      // Gemini
@@ -80,6 +80,7 @@ function render() {
   const saved = settings.model.includes(':') && /^(ollama|gemini):/.test(settings.model) ? settings.model : `ollama:${settings.model}`;
   if (values.join() !== [...$('model').options].map((o) => o.value).join()) {
     const pick = values.includes(saved) ? saved : values[0];
+    queueMicrotask(preferFlash);
     $('model').replaceChildren(...choices.map(([label, list]) => el('optgroup', { label }, ...list.map(([value, text]) => el('option', { value, textContent: text, selected: value === pick })))));
   }
   connected = values.length > 0;
@@ -127,7 +128,35 @@ async function ask(request, onText) {
 // Your name, contact details and links stay here when Gemini is picked.
 const isOnline = () => picked().where === 'gemini' && !fellBack;
 const sentProfile = () => (isOnline() ? forOnline(profile) : profile);
-const sentPage = () => (isOnline() ? { ...run.page, text: hide(run.page.text, profile), title: hide(run.page.title, profile) } : run.page);
+// Fast mode sends less of the page, which Gemini and Qwen read quicker.
+const sentPage = () => {
+  const page = settings.fast ? { ...run.page, text: run.page.text.slice(0, 2000) } : run.page;
+  return isOnline() ? { ...page, text: hide(page.text, profile), title: hide(page.title, profile) } : page;
+};
+// Ollama answers one request at a time, so only Gemini gets several at once.
+const atOnce = () => (settings.fast && isOnline() ? 3 : 1);
+
+async function inParallel(items, n, work) {
+  let next = 0;
+  const lanes = Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (next < items.length) await work(items[next++]);
+  });
+  const results = await Promise.allSettled(lanes.map((l) => l.catch((e) => { stopper?.abort(); throw e; })));
+  const failed = results.find((r) => r.status === 'rejected' && r.reason?.name !== 'AbortError') || results.find((r) => r.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
+// Fast mode with Gemini uses a Flash model, which answers in a second or two.
+function preferFlash() {
+  const { where, model } = picked();
+  if (!settings.fast || where !== 'gemini' || /flash/.test(model)) return;
+  const flash = online.models.find((m) => /flash/.test(m) && !/lite/.test(m)) || online.models.find((m) => /flash/.test(m));
+  if (!flash) return;
+  $('model').value = `gemini:${flash}`;
+  settings.model = $('model').value;
+  saveSettings();
+  render();
+}
 const sentList = (list) => (isOnline() ? list.map((t) => hide(t, profile)) : list);
 
 // ---- details form ----
@@ -181,6 +210,7 @@ function showTemperature() {
 }
 $('temperature').addEventListener('input', () => { settings.temperature = +$('temperature').value; showTemperature(); saveSettings(); });
 $('autofill').addEventListener('change', () => { settings.autofill = $('autofill').checked; saveSettings(); });
+$('fast').addEventListener('change', () => { settings.fast = $('fast').checked; saveSettings(); preferFlash(); });
 $('model').addEventListener('change', () => { settings.model = $('model').value; fellBack = false; saveSettings(); render(); });
 let keyTimer;
 $('geminiKey').addEventListener('input', () => {
@@ -392,7 +422,8 @@ async function write(item) {
   const avoid = [...item.earlier];
   let best = null;
   let avoidPhrase = '';
-  const angles = await findAngles(item);
+  const started = performance.now();
+  const angles = settings.fast ? [] : await findAngles(item);
   setState(item, 'writing', 'Writing');
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const angle = angles[attempt] || '';
@@ -401,7 +432,7 @@ async function write(item) {
     item.answer = '';
     showAnswer(item);
     const raw = await ask(
-      writingRequest({ field: item, page: sentPage(), profile: sentProfile(), temperature, earlier: sentList(avoid), angle, avoidPhrase }),
+      writingRequest({ field: item, page: sentPage(), profile: sentProfile(), temperature, earlier: sentList(avoid), angle, avoidPhrase, fast: settings.fast }),
       (t) => { if (!/^\W*N(E(E(D)?)?)?\b/.test(t) || t.length > 12 && !/^\W*NEED/i.test(t)) { item.answer = t.trimStart(); showAnswer(item); } },
     );
     const result = cleanWriting(raw, item);
@@ -427,6 +458,7 @@ async function write(item) {
   item.similar = repeat; // an empty box is worse than a familiar answer
   keep(item, best.answer);
   await settle(item, best);
+  if (['done', 'ready', 'check'].includes(item.state)) item.stateEl.textContent += `, ${((performance.now() - started) / 1000).toFixed(1)} s`;
 }
 
 // Return to the answer that was there before a rewrite that didn't finish.
@@ -523,8 +555,10 @@ async function readAndAnswer() {
     const options = await inPage(item, 'readCombo', item.id);
     if (Array.isArray(options) && options.length) item.options = options;
   }
-  for (let i = 0; i < toDecide.length; i += BATCH) await decide(toDecide.slice(i, i + BATCH));
-  for (const item of toWrite) await write(item);
+  const batches = [];
+  for (let i = 0; i < toDecide.length; i += BATCH) batches.push(toDecide.slice(i, i + BATCH));
+  await inParallel(batches, atOnce(), decide);
+  await inParallel(toWrite, atOnce(), write);
 }
 
 async function rewrite(item) {
@@ -555,6 +589,7 @@ buildDetails();
 checkGemini();
 showTemperature();
 $('autofill').checked = settings.autofill;
+$('fast').checked = settings.fast;
 $('go').disabled = true;
 await allowConnection();
 connect();

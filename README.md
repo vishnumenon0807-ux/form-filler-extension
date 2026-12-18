@@ -27,6 +27,10 @@ Turn off "Put answers on the page as they're written" to check everything in the
 
 Every written answer is saved per question, in this browser only. When you press Rewrite, the new answer is compared with all the earlier ones for that question (up to 40). If it repeats one or is too close, it is thrown away and Qwen is asked again at a slightly higher temperature, up to 4 tries. If all 4 are repeats, your last answer stays. The arrows beside Rewrite ("2 of 5") go back to any earlier answer. To clear the history, use "Forget earlier answers" in Settings.
 
+## Fast answers
+
+On by default. Each written answer is one request instead of two (the model picks its own less common idea instead of listing ideas first), less of the page is sent, and with Gemini three answers are written at the same time and a Flash model is chosen. Each answer shows how many seconds it took. Turn it off when you want the most unusual answers and don't mind waiting.
+
 ## Temperature
 
 The slider runs from 0 to 2 and applies to answers written in sentences. Temperature alone mostly changes wording and leaves the idea the same, so above Plain (0.3) Qwen first lists up to 8 ideas, from the most common to the least. One is picked at random from the less common part of the list, and the further up the slider, the rarer the part. Answers with stock phrases like "passionate about" get one more try. This adds a short extra step to each written answer. At 0.3 or below it is skipped. Names, dates and choices always use 0.1.
